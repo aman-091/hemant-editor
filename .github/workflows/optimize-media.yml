@@ -10,12 +10,14 @@ jobs:
   optimize:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
       - run: |
           for n in 1 2 3 4 5 6; do
+            if [ "${{ github.event_name }}" = "push" ] && [ -s "reel-$n-360.mp4" ]; then continue; fi
             ffmpeg -y -i "reel-$n.mp4" -vf "scale=360:-2,fps=24" -c:v libx264 -profile:v baseline -level 3.1 -pix_fmt yuv420p -crf 27 -maxrate 450k -bufsize 900k -c:a aac -b:a 64k -ac 1 -movflags +faststart "reel-$n-360.mp4"
           done
+          if [ "${{ github.event_name }}" = "push" ] && [ -s portfolio-cover.png ]; then exit 0; fi
           ffmpeg -y -f lavfi -i color=c=0xf5f5f0:s=1200x630 -vf "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text='VIDEO EDITOR PORTFOLIO':fontsize=32:fontcolor=black:x=70:y=90,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='HEMANT SHARMA':fontsize=78:fontcolor=black:x=70:y=235,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text='Reels and YouTube Shorts':fontsize=36:fontcolor=black:x=70:y=360" -frames:v 1 -threads 1 portfolio-cover.png
       - run: |
           git config user.name "github-actions[bot]"
